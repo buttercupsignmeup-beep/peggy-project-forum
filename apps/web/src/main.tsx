@@ -49,7 +49,7 @@ void useAuth.getState().load();
  * 组件内一致、staleTime 同值）。仅首页路径参与，其他页面不产生额外请求。
  * 服务端这两条接口本身是公共只读 + 边缘缓存（600s/1h），预取成本可忽略。
  */
-if (/^\/(?:page\/\d+)?$/.test(window.location.pathname)) {
+if (window.__FI_THEME__ !== 'peggy' && /^\/(?:page\/\d+)?$/.test(window.location.pathname)) {
   void queryClient.prefetchQuery({ queryKey: ['rank-threads', 'all'], queryFn: () => getRankThreads('all', 10), staleTime: 300_000 });
   void queryClient.prefetchQuery({ queryKey: ['rank-users', 'new'], queryFn: () => getRankUsers('new', 16), staleTime: 300_000 });
 }

@@ -1,0 +1,15 @@
+{
+  "id": "peggy",
+  "name": {
+    "zh-cn": "Peggy Project",
+    "en-us": "Peggy Project"
+  },
+  "description": {
+    "zh-cn": "Peggy Project motorcycle community",
+    "en-us": "Peggy Project motorcycle community — high contrast, red and charcoal, spacious discussion layout."
+  },
+  "version": "1.0.0",
+  "author": "Peggy Project",
+  "order": 10,
+  "configPath": "/admin/extensions/light"
+}

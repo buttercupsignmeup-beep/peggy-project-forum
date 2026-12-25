@@ -29,6 +29,7 @@ import { InsertCode, useInsertCodes } from '../../components/InsertCode';
 import { Button, cx } from '../../components/ui';
 import { useApplyTheme, useLight, useThemeMode } from '../../store/theme';
 import { ThemeSlot } from '../../lib/theme/slots';
+import { useTheme } from '../../lib/theme/provider';
 import { SiteLogo } from '../../components/SiteLogo';
 
 /**
@@ -291,6 +292,7 @@ function LangSwitch({ compact }: { compact?: boolean }) {
 
 /** 用户下拉（.dropdown-menu 270px：资料头 + 积分/金币两行 + 菜单） */
 function UserMenu() {
+  const peggy = useTheme()?.id === 'peggy';
   const t = useT();
   const gn = useGroupName();
   const navigate = useNavigate();
@@ -325,8 +327,7 @@ function UserMenu() {
     [t('my_posts'), '/me?s=threads'],
     [t('my_favorites'), '/me?s=favorites'],
     ...(light.headerGoldCount ? ([[t('my_credits'), '/me?s=credits']] as [string, string][]) : []),
-    [t('vip_entry'), '/vip'],
-    [t('ranking_short'), '/rank'],
+    ...(!peggy ? ([[t('vip_entry'), '/vip'], [t('ranking_short'), '/rank']] as [string, string][]) : []),
     [t('my_main_page'), `/user/${me.uid}`],
     ...(me.gid === GroupId.ADMIN ? ([[t('admin_backend'), '/admin']] as [string, string][]) : []),
   ];
@@ -430,6 +431,7 @@ function UserMenu() {
 }
 
 export function Layout({ children }: { children?: ReactNode }) {
+  const peggy = useTheme()?.id === 'peggy';
   /* 站点名称/介绍/描述按当前界面语言取词（标题、页脚、meta） */
   const setting = useLocalizedSetting();
   const forumlist = useAuth((s) => s.forumlist);
@@ -576,6 +578,7 @@ export function Layout({ children }: { children?: ReactNode }) {
       className={cx(
         'theme-zh flex min-h-dvh flex-col bg-background text-foreground',
         light.bodyFontStyle === 2 && 'font-smiley',
+        peggy && 'fi-theme-peggy',
       )}
     >
       {/* ============ #header：固定白色顶栏（blur 10.5px）============
@@ -616,7 +619,7 @@ export function Layout({ children }: { children?: ReactNode }) {
                     external={/^https?:\/\//i.test(f.url)}
                   />
                 ))}
-                <NavItem to="/rank" label={t('ranking_short')} active={rankActive} icon="trophy" />
+                {!peggy && <NavItem to="/rank" label={t('ranking_short')} active={rankActive} icon="trophy" />}
                 {light.links.map((l) => (
                   <NavItem
                     key={`${l.name}-${l.url}`}
@@ -627,7 +630,7 @@ export function Layout({ children }: { children?: ReactNode }) {
                   />
                 ))}
               </nav>
-              {light.navSearchForm && (
+              {(peggy || light.navSearchForm) && (
                 <div className="hidden min-w-0 flex-1 md:block md:max-w-[260px]">
                   <SearchForm kw={kw} setKw={setKw} onSearch={doSearch} />
                 </div>
@@ -746,7 +749,7 @@ export function Layout({ children }: { children?: ReactNode }) {
                     external={/^https?:\/\//i.test(f.url)}
                   />
                 ))}
-                <NavItem to="/rank" label={t('ranking_short')} active={rankActive} compact icon="trophy" />
+                {!peggy && <NavItem to="/rank" label={t('ranking_short')} active={rankActive} compact icon="trophy" />}
               </nav>
               {light.darkMode && <ThemeSwitch />}
               <button
@@ -836,7 +839,7 @@ export function Layout({ children }: { children?: ReactNode }) {
                       ...(light.discPage
                         ? ([['atom', discLabel, '/discovery']] as [IconName, string, string][])
                         : []),
-                      ['medal', t('ranking_short'), '/rank'],
+                      ...(!peggy ? ([['medal', t('ranking_short'), '/rank']] as [IconName, string, string][]) : []),
                       ['star', t('my_favorites'), '/me?s=favorites'],
                       ['bell', t('my_messages'), '/me?s=notices'],
                       ['user', t('my_home'), '/me'],
@@ -991,11 +994,13 @@ export function Layout({ children }: { children?: ReactNode }) {
                   </Link>
                 </li>
               )}
-              <li>
-                <Link to="/rank" className="block py-1 transition-colors hover:text-brand">
-                  {t('ranking_short')}
-                </Link>
-              </li>
+              {!peggy && (
+                <li>
+                  <Link to="/rank" className="block py-1 transition-colors hover:text-brand">
+                    {t('ranking_short')}
+                  </Link>
+                </li>
+              )}
               <li>
                 <Link to={createTo} className="block py-1 transition-colors hover:text-brand">
                   {t('want_contribute')}

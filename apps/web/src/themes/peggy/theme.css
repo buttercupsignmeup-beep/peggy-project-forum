@@ -1,0 +1,142 @@
+/* Peggy Project — scoped to the front end. Simple Blue and admin retain their own styles. */
+.theme-zh.fi-theme-peggy {
+  --color-background: #f7f7f7;
+  --color-canvas: #f7f7f7;
+  --color-foreground: #202124;
+  --color-card-foreground: #202124;
+  --color-ink: #202124;
+  --color-ink-soft: #50535a;
+  --color-card-header-ink: #34363a;
+  --color-muted: #62666d;
+  --color-muted-foreground: #62666d;
+  --color-lt-grey: #62666d;
+  --color-zh-grey: #62666d;
+  --color-brand: #ad281c;
+  --color-brand-hover: #902218;
+  --color-primary: #ad281c;
+  --color-primary-foreground: #fff;
+  --color-ring: #ad281c;
+  --color-lt-blue: #ad281c;
+  --color-lt-blue-hover: #902218;
+  --color-lt-nav: #ad281c;
+  --color-zh-blue: #ad281c;
+  --color-zh-blue-hover: #902218;
+  --color-zh-cta: #ad281c;
+  --color-zh-cta-hover: #902218;
+  --color-zh-deep-link: #ad281c;
+  --color-zh-brand-2: #ad281c;
+  --color-zh-num-ink: #ad281c;
+  --color-zh-hero-btn: #ad281c;
+  --color-zh-accent-soft: #fceae7;
+  --color-zh-nav-active: #fceae7;
+  --color-zh-nav-hover: #f9f1ef;
+  --color-zh-quote: #f8f1ef;
+  --color-zh-card-line: #d9dadc;
+  --color-zh-line: #e1e2e4;
+  --color-zh-brand-desc: #62666d;
+  --color-zh-footer-ink: #50535a;
+  --text-xs: 1rem;
+  --text-sm: 1.125rem;
+  --text-base: 1.25rem;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 1.25rem;
+  line-height: 1.55;
+}
+.dark .theme-zh.fi-theme-peggy {
+  --color-background: #17181a;
+  --color-canvas: #17181a;
+  --color-card: #26282b;
+  --color-popover: #26282b;
+  --color-foreground: #f2f2f2;
+  --color-card-foreground: #f2f2f2;
+  --color-popover-foreground: #f2f2f2;
+  --color-ink: #f2f2f2;
+  --color-ink-soft: #c9cbd0;
+  --color-card-header-ink: #e7e7e7;
+  --color-muted: #b7bbc0;
+  --color-muted-foreground: #b7bbc0;
+  --color-lt-grey: #b7bbc0;
+  --color-zh-grey: #b7bbc0;
+  --color-brand: #ff8c7c;
+  --color-brand-hover: #ffb4a9;
+  --color-primary: #ad281c;
+  --color-ring: #ff8c7c;
+  --color-lt-blue: #ff8c7c;
+  --color-lt-nav: #ff8c7c;
+  --color-zh-blue: #ff8c7c;
+  --color-zh-deep-link: #ff9c8e;
+  --color-zh-num-ink: #ff8c7c;
+  --color-zh-nav-active: #482a29;
+  --color-zh-nav-hover: #392625;
+  --color-zh-accent-soft: #482a29;
+  --color-zh-quote: #343033;
+  --color-zh-line: #424448;
+  --color-zh-card-line: #424448;
+  --color-zh-brand-desc: #b7bbc0;
+  --color-zh-footer-ink: #c9cbd0;
+}
+.fi-theme-peggy .zh-card {
+  border: 1px solid var(--color-zh-line);
+  border-radius: 8px;
+}
+.fi-theme-peggy > header {
+  background: #17181a;
+  border-bottom: 3px solid #ad281c;
+}
+.fi-theme-peggy > header > div > nav > a,
+.fi-theme-peggy > header > div > button,
+.fi-theme-peggy > header > div > a,
+.fi-theme-peggy > header > div > div > button,
+.fi-theme-peggy > header > div > div > div > button,
+.fi-theme-peggy > header a[aria-current="page"] {
+  color: #f5f5f5;
+}
+.fi-theme-peggy > header > div > nav > a:hover,
+.fi-theme-peggy > header > div > nav > a[aria-current="page"] {
+  color: #ff9c8e;
+}
+.fi-theme-peggy > header > div > div > a {
+  color: #f5f5f5;
+}
+.fi-theme-peggy .bg-brand,
+.fi-theme-peggy .bg-primary {
+  background-color: #ad281c;
+  color: #fff;
+}
+.fi-theme-peggy .bg-brand:hover,
+.fi-theme-peggy .bg-primary:hover {
+  background-color: #902218;
+}
+.fi-theme-peggy .peggy-wordmark {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  color: var(--color-foreground);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.03;
+  white-space: nowrap;
+}
+.fi-theme-peggy .peggy-wordmark-sub {
+  color: #ad281c;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+}
+.fi-theme-peggy > header .peggy-wordmark { color: #fff; }
+.fi-theme-peggy > header .peggy-wordmark-sub,
+.dark .fi-theme-peggy .peggy-wordmark-sub { color: #ff9c8e; }
+.fi-theme-peggy :is(a, button, input, textarea, select):focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 3px;
+}
+@media (min-width: 992px) {
+  .fi-theme-peggy [class~="w-[190px]"]:has(> nav) { width: 250px; }
+  .fi-theme-peggy [class~="w-[190px]"] nav a { min-height: 44px; font-size: 16px; }
+}
+.fi-theme-peggy .post-body { font-size: 17px; line-height: 1.7; }
+.fi-theme-peggy > header nav a svg { color: inherit; }
+.fi-theme-peggy > header > div > div > a.bg-brand { color: #fff; }
+.fi-theme-peggy > header [aria-label]:focus-visible { outline-color: #ff9c8e; }

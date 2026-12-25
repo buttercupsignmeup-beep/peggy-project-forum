@@ -29,10 +29,12 @@ import {
 import { HotFavoritesCard, RankThreadCard, RankUserCard } from '../../../components/rank';
 import { useT, useGroupName } from '../../../lib/i18n';
 import { useLight } from '../../../store/theme';
+import { useTheme } from '../../../lib/theme/provider';
 
 /** 首页：左侧版块导航（主页入口 + 版块直链）+
  *  最新主题卡（卡头 tabs + 分页）+ 右栏（用户/游客卡 → 签到 → 帖子排行 → 站点数据 → 排行榜 → 注入位） */
 export function HomePage() {
+  const peggy = useTheme()?.id === 'peggy';
   const t = useT();
   const gn = useGroupName();
   const light = useLight();
@@ -140,7 +142,7 @@ export function HomePage() {
           {q.isError && <p className="px-5 py-6 text-center text-sm text-destructive">{(q.error as Error).message}</p>}
           {/* 首次进入（无缓存页）：列表骨架 + 加载中提示，替代此前的空白卡片正文 */}
           {!q.data && q.isPending && <ThreadListSkeleton />}
-          {q.data && <ThreadList data={q.data} baseHref={pageHref} />}
+          {q.data && <ThreadList data={q.data} baseHref={pageHref} emptyMessage={peggy && !digest && orderby === 'tid' ? 'No discussions yet. Start a new thread!' : undefined} />}
           {q.data && (
             <div className="border-t border-zh-line px-4 py-3">
               <Pagination page={q.data.page} totalPage={q.data.totalPage} href={pageHref} className="my-0" />
@@ -149,7 +151,7 @@ export function HomePage() {
         </Card>
       </div>
       {/* 右栏（3/12 栅格：用户卡/签到/热门收藏/排行/站点数据/用户榜） */}
-      <aside className="hidden w-[285px] shrink-0 self-start lg:sticky lg:top-[83px] lg:z-10 lg:block">
+      {!peggy && <aside className="hidden w-[285px] shrink-0 self-start lg:sticky lg:top-[83px] lg:z-10 lg:block">
         {light.indexUserinfo &&
           (me ? (
             <>
@@ -206,7 +208,7 @@ export function HomePage() {
         <RankUserCard />
         {/* 插入代码 index_site_brief_after_htm：侧栏排行榜卡之后 */}
         <InsertCode html={insertCodes.index_site_brief_after_htm} />
-      </aside>
+      </aside>}
     </div>
   );
 }

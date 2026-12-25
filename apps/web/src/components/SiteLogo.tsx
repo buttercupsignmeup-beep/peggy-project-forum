@@ -7,6 +7,7 @@
  */
 import defaultLogo from '../assets/brand-wordmark.svg';
 import { cx } from '../lib/cx';
+import { useTheme } from '../lib/theme/provider';
 
 export function SiteLogo({
   setting,
@@ -15,7 +16,15 @@ export function SiteLogo({
   setting?: { logo_url?: string | null; sitename?: string | null } | null;
   className?: string;
 }) {
+  const peggy = useTheme()?.id === 'peggy';
   const uploaded = String(setting?.logo_url ?? '').trim();
+  if (peggy && !uploaded) {
+    return (
+      <span className={cx(className, 'peggy-wordmark')}>
+        <span>Peggy Project</span><span className="peggy-wordmark-sub">FORUM</span>
+      </span>
+    );
+  }
   return (
     <img
       src={uploaded || defaultLogo}

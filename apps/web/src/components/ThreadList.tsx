@@ -272,7 +272,9 @@ export function ThreadList(props: {
   highlightKw?: string;
   /** 加载中：空列表占位前先显示「加载中」，避免首屏把「无数据」闪给用户 */
   loading?: boolean;
+  emptyMessage?: string;
 }) {
+  const peggy = useTheme()?.id === 'peggy';
   const { list } = props.data;
   const { isRead } = useReadUnread();
   const t = useT();
@@ -293,8 +295,8 @@ export function ThreadList(props: {
             </>
           ) : (
             <>
-              <Icon name="bug" className="mx-auto size-10 text-[#dcdcdc]" />
-              <span className="mt-2 block text-[16px] text-lt-grey">{t('undeveloped_land')}</span>
+              <Icon name={peggy ? 'chat_bubbles' : 'bug'} className={cx("mx-auto size-10", peggy ? "text-lt-grey" : "text-[#dcdcdc]")} />
+              <span className="mt-2 block text-[16px] text-lt-grey">{props.emptyMessage ?? (peggy ? 'No discussions found.' : t('undeveloped_land'))}</span>
             </>
           )}
         </li>
@@ -343,7 +345,7 @@ export function ThreadList(props: {
                 <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
                   <Link
                     className="min-w-0 truncate text-sm font-bold text-foreground transition-colors hover:text-brand"
-                    style={{ fontSize: `${light.threadSubjectSize}px` }}
+                    style={{ fontSize: `${peggy ? Math.max(17, light.threadSubjectSize) : light.threadSubjectSize}px` }}
                     to={`/thread/${th.tid}`}
                   >
                     <Highlight text={th.subject} kw={props.highlightKw} />
@@ -387,7 +389,7 @@ export function ThreadList(props: {
                 <div className="flex min-w-0 items-center gap-1.5">
                   <Link
                     className="min-w-0 truncate text-sm font-bold text-foreground transition-colors hover:text-brand"
-                    style={{ fontSize: `${light.threadSubjectSize}px` }}
+                    style={{ fontSize: `${peggy ? Math.max(17, light.threadSubjectSize) : light.threadSubjectSize}px` }}
                     to={`/thread/${th.tid}`}
                   >
                     <Highlight text={th.subject} kw={props.highlightKw} />
@@ -448,7 +450,7 @@ export function ThreadList(props: {
               <div className="flex min-w-0 items-center gap-1.5">
                 <Link
                   className="min-w-0 truncate text-sm font-bold text-foreground transition-colors hover:text-brand"
-                  style={{ fontSize: `${light.threadSubjectSize}px` }}
+                  style={{ fontSize: `${peggy ? Math.max(17, light.threadSubjectSize) : light.threadSubjectSize}px` }}
                   to={`/thread/${th.tid}`}
                 >
                   <Highlight text={th.subject} kw={props.highlightKw} />
