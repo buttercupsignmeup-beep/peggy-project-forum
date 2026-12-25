@@ -1,7 +1,8 @@
 name: Deploy to Cloudflare
 
-# 生产发布：自动开通/复用 D1 与 KV，把真实 ID 只写进构建工作区（不提交），再部署单个 Worker。
-# 首次上线：手动触发并勾上 run_seed；之后只推 main（迁移在每次 push 部署前自动应用，见下）。
+# Automatically create or reuse Peggy forum resources.
+# Resource IDs are inserted during deployment and are not committed.
+# Initial deployment: enable migrations and seed data.
 
 on:
   push:
@@ -9,11 +10,11 @@ on:
   workflow_dispatch:
     inputs:
       apply_migrations:
-        description: 先应用 D1 迁移（--remote），再部署
+        description: Apply remote D1 database migrations before deployment
         type: boolean
-        default: false
+        default: true
       run_seed:
-        description: 导入 seed/seed.sql（初始版块 + 首管，幂等）
+        description: Import initial forum categories and administrator
         type: boolean
         default: false
 
@@ -25,8 +26,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # 门禁（单一事实源：复用 ci.yml 的 gates = typecheck/i18n/test/迁移 dry-run/lint）。
-  # 此前 deploy 与 CI 平行执行，CI 红灯时生产照常发布；现在生产发布必须先全绿。
+  # Require all CI checks to pass before deployment.
   ci:
     uses: ./.github/workflows/ci.yml
     permissions:
@@ -39,130 +39,145 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       SITE_URL: ${{ vars.SITE_URL }}
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: pnpm/action-setup@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
 
-      - name: 前置检查
+      - name: Validate Cloudflare credentials
         run: |
-          [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "::error::缺少 Secret CLOUDFLARE_API_TOKEN"; exit 1; }
-          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "::error::缺少 Secret CLOUDFLARE_ACCOUNT_ID"; exit 1; }
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "::error::Missing CLOUDFLARE_API_TOKEN secret"; exit 1; }
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID secret"; exit 1; }
 
-      - run: pnpm install --frozen-lockfile
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
-      - name: 开通或复用 D1 / KV，并回填 wrangler.toml
+      - name: Create or reuse Peggy forum resources
         working-directory: apps/api
         run: |
           set -euo pipefail
 
-          # 用 node 解析而非 jq：node 由 setup-node 保证存在，jq 依赖 runner 镜像
+          # Locate the Peggy forum D1 database.
           d1_id() {
             npx wrangler d1 list --json 2>/dev/null | node -e '
               let s = "";
               process.stdin.on("data", c => s += c).on("end", () => {
-                const hit = JSON.parse(s).find(x => x.name === "freeidx");
+                const hit = JSON.parse(s).find(x => x.name === "peggy-forum-db");
                 process.stdout.write(hit ? hit.uuid : "");
               });'
           }
+
+          # Locate the Peggy forum KV namespace.
           kv_id() {
             npx wrangler kv namespace list 2>/dev/null | node -e '
               let s = "";
               process.stdin.on("data", c => s += c).on("end", () => {
-                const hit = JSON.parse(s).find(x => x.title === "freeidx-cache");
+                const hit = JSON.parse(s).find(x => x.title === "peggy-forum-cache");
                 process.stdout.write(hit ? hit.id : "");
               });'
           }
 
           DB=$(d1_id || true)
+
           if [ -z "$DB" ] || [ "$DB" = "null" ]; then
-            echo "D1 数据库 freeidx 不存在，创建中…"
-            npx wrangler d1 create freeidx </dev/null >/dev/null
+            echo "Creating D1 database peggy-forum-db..."
+            npx wrangler d1 create peggy-forum-db </dev/null >/dev/null
             DB=$(d1_id)
           fi
-          [ -n "$DB" ] && [ "$DB" != "null" ] || { echo "::error::拿不到 D1 freeidx 的 uuid"; exit 1; }
+
+          [ -n "$DB" ] && [ "$DB" != "null" ] || { echo "::error::Unable to locate peggy-forum-db"; exit 1; }
 
           KV=$(kv_id || true)
+
           if [ -z "$KV" ] || [ "$KV" = "null" ]; then
-            echo "KV 命名空间 freeidx-cache 不存在，创建中…"
-            npx wrangler kv namespace create freeidx-cache </dev/null >/dev/null
+            echo "Creating KV namespace peggy-forum-cache..."
+            npx wrangler kv namespace create peggy-forum-cache </dev/null >/dev/null
             KV=$(kv_id)
           fi
-          [ -n "$KV" ] && [ "$KV" != "null" ] || { echo "::error::拿不到 KV freeidx-cache 的 id"; exit 1; }
 
+          [ -n "$KV" ] && [ "$KV" != "null" ] || { echo "::error::Unable to locate peggy-forum-cache"; exit 1; }
+
+          # Insert resource IDs into the temporary build configuration.
           sed -i -E "s|^database_id = .*|database_id = \"$DB\"|" wrangler.toml
           sed -i -E "s|^id = .*|id = \"$KV\"|" wrangler.toml
 
-          # R2 桶同样自动开通（幂等）：桶不存在时 FILES 绑定无效，附件上传 / SEO 预渲染写入会在运行时失败。
-          # 已存在时 wrangler 返回非零，用 || true 吞掉，不影响后续步骤。
-          npx wrangler r2 bucket create freeidx-files </dev/null >/dev/null 2>&1 || true
+          # Create the attachment bucket if it does not exist.
+          npx wrangler r2 bucket create peggy-forum-files </dev/null >/dev/null 2>&1 || true
 
+          # Configure the canonical forum URL.
           if [ -n "${SITE_URL:-}" ]; then
-            # 用 bash 正则做完整锚定：case 的 * 是 glob 通配符，会放行引号/分号/空格，
-            # 未转义写进 TOML 会破坏配置。
             if [[ "$SITE_URL" =~ ^https://[A-Za-z0-9._-]+$ ]]; then
               sed -i -E "s|^SITE_URL = .*|SITE_URL = \"$SITE_URL\"|" wrangler.toml
             else
-              echo "::error::仓库 Variable SITE_URL 需为 https:// 开头的纯域名，当前值不合法"; exit 1
+              echo "::error::SITE_URL must be a valid HTTPS domain"
+              exit 1
             fi
           else
-            echo "::warning::未设置 Variable SITE_URL（wrangler.toml 保持空值，运行时回落当前请求域）；邮件链接与 canonical 将使用请求域名"
+            echo "::warning::SITE_URL is not configured"
           fi
 
-          echo "D1=$DB  KV=$KV"
+          echo "D1=$DB KV=$KV"
           grep -E '^(database_id|id|SITE_URL) ' wrangler.toml
 
-      # 自动应用（幂等）：wrangler 只执行 d1_migrations 表里没有记录的版本，不动存量数据。
-      # 此前条件是 `if: inputs.apply_migrations`，而 push 事件里 inputs 恒为 null → 迁移永远不跑，
-      # 于是「新代码 + 旧 schema」上线：缺 0023 lang / 0025 ban_* / 0027 name_i18n 等列时，
-      # bootstrap、帖子列表、登录全都会抛 SQL 错误（前台表现为全站 Server error）。
-      # 手动触发时仍可用 apply_migrations=false 显式跳过（回滚/排查场景）。
-      - name: 应用 D1 迁移
+      # Apply pending migrations without resetting existing data.
+      - name: Apply D1 database migrations
         if: ${{ github.event_name == 'push' || inputs.apply_migrations }}
         working-directory: apps/api
         run: |
-          npx wrangler d1 migrations list freeidx --remote || true
-          npx wrangler d1 migrations apply freeidx --remote
+          npx wrangler d1 migrations list peggy-forum-db --remote || true
+          npx wrangler d1 migrations apply peggy-forum-db --remote
 
-      - name: 导入种子数据
+      - name: Import initial forum data
         if: ${{ inputs.run_seed }}
         working-directory: apps/api
-        run: npx wrangler d1 execute freeidx --remote --file=./seed/seed.sql
+        run: npx wrangler d1 execute peggy-forum-db --remote --file=./seed/seed.sql
 
-      # 放在部署之前：桶刚创建时就把兜底规则挂上，避免「部署成功但首个 24h 内无生命周期」的空窗。
-      - name: 配置 R2 生命周期（tmp/ 前缀 1 天后过期）
+      # Automatically expire abandoned temporary uploads after one day.
+      - name: Configure R2 attachment lifecycle
         working-directory: apps/api
         run: |
-          # 临时附件（上传但未提交）由 Worker 每小时档 GC（先删对象再删行）；
-          # 桶上生命周期规则是最终兜底：即使 worker GC 因额度/异常没跑到，对象也不会永久残留。
-          # 权限需 API Token 含 Workers R2 Storage Write；失败只告警，不阻断发布。
-          if npx wrangler r2 bucket lifecycle set freeidx-files --file ./r2-lifecycle.json; then
-            echo "R2 生命周期规则已配置（tmp/ 1 天）"
+          if npx wrangler r2 bucket lifecycle set peggy-forum-files --file ./r2-lifecycle.json; then
+            echo "R2 lifecycle configured successfully"
           else
-            echo "::warning::R2 生命周期配置失败，请到 Dashboard → R2 → freeidx-files → Settings → Object Lifecycle Rules 手动添加「前缀 tmp/、过期 1 天」"
+            echo "::warning::Configure the tmp/ prefix to expire after one day in Cloudflare R2 settings"
           fi
 
-      - name: 构建前端
+      - name: Build forum frontend
         run: pnpm --filter @freeidx/web build
         env:
-          # 未设置时前端不渲染人机验证组件（Turnstile.tsx:28），不影响部署
           VITE_TURNSTILE_SITEKEY: ${{ vars.TURNSTILE_SITEKEY }}
 
-      - name: 部署 Worker（含前端静态资源）
+      - name: Deploy Peggy forum Worker
         working-directory: apps/api
         run: npx wrangler deploy
 
-      - name: 写入运行摘要
+      - name: Write deployment summary
         if: ${{ !cancelled() }}
         run: |
           {
-            echo "## 部署完成"
+            echo "## Peggy Project Forum Deployment"
             echo ""
-            echo "- 站点：${SITE_URL:-https://freeidx-api.<你的子域>.workers.dev}"
-            echo "- D1/KV ID 由本次构建解析并回填，仓库里保持占位值"
-            echo "- 运行时密钥（JWT_SECRET / ADMIN_JWT_SECRET / TURNSTILE_SECRET / SECRETS_MASTER_KEY）在 Cloudflare 后台该 Worker 的 Settings → Variables and secrets 里配，本流水线不覆盖；GitHub 仓库 Secrets 里加它们是无效的"
-            echo "- SECRETS_MASTER_KEY 可选：不配（或值非法）时自动用 JWT_SECRET 派生加密密钥，邮箱密码可直接保存；配置独立密钥时轮换 JWT_SECRET 才不会影响已存密码"
+            echo "- Site: ${SITE_URL:-Not configured}"
+            echo "- Worker: peggy-forum"
+            echo "- Database: peggy-forum-db"
+            echo "- KV namespace: peggy-forum-cache"
+            echo "- Attachment storage: peggy-forum-files"
+            echo "- Default Worker URLs are disabled in wrangler.toml"
+            echo "- Configure the custom domain and Cloudflare Access before opening the forum"
+            echo ""
+            echo "### Required runtime configuration"
+            echo "Configure runtime secrets in the Cloudflare Worker settings."
+            echo "- JWT_SECRET"
+            echo "- ADMIN_JWT_SECRET"
+            echo "- TURNSTILE_SECRET"
+            echo "- SECRETS_MASTER_KEY"
+            echo ""
+            echo "Runtime secrets are not supplied by this workflow."
+            echo "Keep encryption keys stable to avoid losing access to stored email credentials."
           } >> "$GITHUB_STEP_SUMMARY"
