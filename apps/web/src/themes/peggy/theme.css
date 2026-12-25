@@ -140,3 +140,21 @@
 .fi-theme-peggy > header nav a svg { color: inherit; }
 .fi-theme-peggy > header > div > div > a.bg-brand { color: #fff; }
 .fi-theme-peggy > header [aria-label]:focus-visible { outline-color: #ff9c8e; }
+
+/* Category details and concise site footer. */
+.fi-theme-peggy .peggy-forum-details-header {
+  background: #f8eeec;
+  color: #78241c;
+  border-radius: 7px 7px 0 0;
+}
+.dark .fi-theme-peggy .peggy-forum-details-header {
+  background: #392625;
+  color: #ffb4a9;
+}
+.fi-theme-peggy .peggy-forum-description {
+  font-size: 16px;
+  line-height: 1.6;
+}
+.fi-theme-peggy > footer {
+  border-top: 1px solid var(--color-zh-line);
+}

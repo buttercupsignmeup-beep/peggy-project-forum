@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import { CONTENT_LANG_NATIVE_NAMES, Code, GroupId, type ContentLang } from '@freeidx/shared';
 import { useAuth } from '../../../store/auth';
 import { useLight } from '../../../store/theme';
+import { useTheme } from '../../../lib/theme/provider';
 import { ApiError, apiGet, modThreads } from '../../../lib/api';
 import { idParam, posInt } from '../../../lib/params';
 import { useForumName, useLocalizedName, useT } from '../../../lib/i18n';
@@ -58,6 +59,7 @@ const tagChip = 'inline-flex shrink-0 items-center rounded-full border border-zh
 
 /** §4.2 版块页：版块信息卡 + 标签筛选行 + 公告条 + 列表卡（新回复/排序）+ 侧栏 */
 export function ForumPage() {
+  const peggy = useTheme()?.id === 'peggy';
   const params = useParams();
   const [search] = useSearchParams();
   // 非法 fid 归 0（后端 forumNotFound → 页面 404），不得回落 1 而展示另一个版块
@@ -183,10 +185,13 @@ export function ForumPage() {
         left={<HomeSideNav />}
         aside={
           <>
-            {me && <CreateButton fid={fid} text={t('create_new_thread')} />}
+            {!peggy && me && <CreateButton fid={fid} text={t('create_new_thread')} />}
             {/* 版块统计卡（卡头带背景图） */}
             <section className="zh-card mb-4">
-              <div className="zh-card-header flex items-center gap-2 bg-[url(/theme-light/itemBg2.webp)] bg-cover bg-center px-5 py-3 text-sm font-medium">
+              <div className={cx(
+                'zh-card-header flex items-center gap-2 px-5 py-3 text-sm font-medium',
+                peggy ? 'peggy-forum-details-header' : 'bg-[url(/theme-light/itemBg2.webp)] bg-cover bg-center',
+              )}>
                 <Icon name="chart_bar" className="size-4" />
                 <span>{t('forum_details')}</span>
               </div>
@@ -201,7 +206,7 @@ export function ForumPage() {
                   )}
                   <span className="min-w-0 truncate font-medium">{name}</span>
                 </div>
-                <div className="mt-2 text-xs leading-[2] text-zh-grey">{brief || t('no_brief_yet')}</div>
+                <div className={cx('mt-2 text-zh-grey', peggy ? 'peggy-forum-description' : 'text-xs leading-[2]')}>{brief || t('no_brief_yet')}</div>
                 <ForumStats forum={forum} />
               </div>
             </section>
@@ -213,7 +218,7 @@ export function ForumPage() {
             )}
             {mods.length > 0 && <ModWall uids={mods} />}
             {/* 版块热门（侧栏末尾：本版块浏览量 top10） */}
-            <RankForumHotCard fid={fid} />
+            {!peggy && <RankForumHotCard fid={fid} />}
           </>
         }
       >
@@ -235,6 +240,7 @@ export function ForumPage() {
             )}
             <div className="min-w-0 flex-1">
               <h5 className="text-base font-medium">{name}</h5>
+              {peggy && brief && <p className="peggy-forum-description mt-2 text-zh-grey lg:hidden">{brief}</p>}
               <div className="mt-3 flex flex-wrap gap-x-3 gap-y-2 text-xs">
                 <span>
                   <span className="text-lt-grey">{t('thread_count_label')}</span>
@@ -252,14 +258,20 @@ export function ForumPage() {
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
                   type="button"
-                  className="inline-flex h-8 items-center rounded-[6px] border border-brand px-3 text-sm text-brand transition-colors hover:bg-[#ecf5ff]"
+                  className={cx(
+                    'inline-flex h-8 items-center rounded-[6px] border border-brand px-3 text-sm text-brand transition-colors',
+                    peggy ? 'hover:bg-zh-nav-hover' : 'hover:bg-[#ecf5ff]',
+                  )}
                   onClick={() => setAboutOpen(true)}
                 >
                   {t('about_forum')}
                 </button>
                 <Link
                   to={`/forum/${fid}/new`}
-                  className="inline-flex h-8 items-center rounded-[6px] bg-brand px-3 text-sm text-white transition-colors hover:bg-brand-hover"
+                  className={cx(
+                    'inline-flex h-8 items-center rounded-[6px] bg-brand px-3 text-sm text-white transition-colors hover:bg-brand-hover',
+                    peggy && 'lg:hidden',
+                  )}
                 >
                   <Icon name="edit" className="mr-1 size-4" />
                   {t('create_new_thread')}

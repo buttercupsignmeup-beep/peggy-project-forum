@@ -444,6 +444,7 @@ export function Layout({ children }: { children?: ReactNode }) {
   const lname = useLocalizedName();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const peggyForumPath = peggy ? /^\/forum\/\d+\/?$/.exec(pathname)?.[0].replace(/\/$/, '') : undefined;
   const insertCodes = useInsertCodes();
   const light = useLight();
   useApplyTheme(light);
@@ -558,11 +559,14 @@ export function Layout({ children }: { children?: ReactNode }) {
         iconUrl: undefined as string | undefined,
       }));
   const contact: IconName[] = ['message', 'comment', 'envelope'];
+  const visibleContact = peggy
+    ? contact.filter((icon) => (icon === 'message' ? light.footerContactQq : icon === 'comment' ? light.footerContactWx : light.footerContactEmail)?.trim())
+    : contact;
   /** 发现页显示名（可后台自定义；缺省回落 i18n「发现」） */
   const discLabel = light.discPageTitle || t('discovery');
 
   /** 发帖入口（顶栏 / 底栏共用）：落到第一个一级版块 */
-  const createTo = topForums[0] ? `/forum/${topForums[0].fid}/new` : '/new';
+  const createTo = peggyForumPath ? `${peggyForumPath}/new` : topForums[0] ? `/forum/${topForums[0].fid}/new` : '/new';
   /** 底栏第二格：有发现页走发现，否则落到第一个一级版块 */
   const dockSecond: { icon: IconName; label: string; to: string; active: boolean } = light.discPage
     ? { icon: 'atom', label: discLabel, to: '/discovery', active: discActive }
@@ -718,14 +722,16 @@ export function Layout({ children }: { children?: ReactNode }) {
                   </span>
                 )}
               </Link>
-              <Link
-                to={createTo}
-                className="flex size-9 shrink-0 items-center justify-center text-brand"
-                aria-label={t('create_new_thread')}
-                title={t('create_new_thread')}
-              >
-                <Icon name="plus_circle" className="size-[22px]" />
-              </Link>
+              {!peggyForumPath && (
+                <Link
+                  to={createTo}
+                  className="flex size-9 shrink-0 items-center justify-center text-brand"
+                  aria-label={t('create_new_thread')}
+                  title={t('create_new_thread')}
+                >
+                  <Icon name="plus_circle" className="size-[22px]" />
+                </Link>
+              )}
             </div>
             {/* 移动二级行：导航 tabs + 汉堡（.header_nav_2_mobile_menu） */}
             <div className="flex h-[37px] items-center gap-1.5 border-t border-zh-line px-3 lg:hidden">
@@ -948,19 +954,19 @@ export function Layout({ children }: { children?: ReactNode }) {
                 <p className="text-sm leading-[26px] text-foreground">
                   {setting?.brief || t('no_brief_yet')}
                 </p>
-                {light.footerOneContent && (
+                {light.footerOneContent && (!peggy || light.footerOneContent.trim() !== setting?.sitename?.trim()) && (
                   <p className="mt-1 whitespace-pre-line text-sm leading-[26px] text-foreground">
                     {light.footerOneContent}
                   </p>
                 )}
-                {light.footerTwoContent && (
+                {!peggy && light.footerTwoContent && (
                   <p className="whitespace-pre-line text-xs leading-[24px] text-lt-grey">
                     {light.footerTwoContent}
                   </p>
                 )}
               </div>
-              <div className="flex shrink-0 items-center gap-3">
-                {contact.map((icon) => (
+              {visibleContact.length > 0 && <div className="flex shrink-0 items-center gap-3">
+                {visibleContact.map((icon) => (
                   <span
                     key={icon}
                     className="flex size-[50px] items-center justify-center rounded-full bg-lt-soft text-lt-grey"
@@ -977,7 +983,7 @@ export function Layout({ children }: { children?: ReactNode }) {
                     <Icon name={icon} className="size-5" />
                   </span>
                 ))}
-              </div>
+              </div>}
             </div>
             <hr className="my-3 border-zh-line" />
             <InsertCode html={insertCodes.footer_footer_left_end_htm} />
@@ -1001,11 +1007,13 @@ export function Layout({ children }: { children?: ReactNode }) {
                   </Link>
                 </li>
               )}
-              <li>
-                <Link to={createTo} className="block py-1 transition-colors hover:text-brand">
-                  {t('want_contribute')}
-                </Link>
-              </li>
+              {!peggy && (
+                <li>
+                  <Link to={createTo} className="block py-1 transition-colors hover:text-brand">
+                    {t('want_contribute')}
+                  </Link>
+                </li>
+              )}
               {light.links.map((l) => (
                 <li key={`${l.name}-${l.url}`}>
                   <a
