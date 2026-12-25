@@ -1,6 +1,8 @@
 name = "peggy-forum"
 main = "src/index.ts"
 compatibility_date = "2026-10-01"
+workers_dev = false
+preview_urls = false
 
 # 合并部署：前端 SPA 产物作为本 Worker 的静态资源一起上线（apps/web 的 Vite outDir）
 [assets]
